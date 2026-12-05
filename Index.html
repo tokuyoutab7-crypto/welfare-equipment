@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>福祉機器管理システム</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <style>
+    :root {
+      --primary: #0369a1;
+      --primary-dark: #075985;
+      --primary-light: #0284c7;
+      --primary-soft: #e0f2fe;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* トップバー */
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    }
+    .topbar-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .topbar-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .nav-btn.active {
+      background: #fff;
+      color: var(--primary-dark);
+      border-color: #fff;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 16px; }
+    .container-narrow { max-width: 640px; margin: 0 auto; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* ボタン */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: #f8fafc; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-full { width: 100%; padding: 12px; font-size: 0.96rem; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    /* サマリー */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .stat-card:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(3, 105, 161, 0.12); }
+    .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .stat-num { font-size: 1.55rem; font-weight: 800; margin-top: 2px; }
+    .stat-ok .stat-num { color: var(--ok); }
+    .stat-warn .stat-num { color: var(--danger); }
+    .stat-mute .stat-num { color: var(--muted); }
+
+    /* フィルタ */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    .filter-bar input { flex: 1; min-width: 180px; }
+
+    /* バッジ */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fca5a5; }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fcd34d; }
+    .badge-mute { background: #f1f5f9; color: var(--muted); border: 1px solid var(--border); }
+
+    /* 一覧カードグリッド */
+    .eq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 10px;
+    }
+    .eq-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.15s;
+    }
+    .eq-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1); }
+    .eq-card.st-danger { border-left-color: var(--danger); background: #fffafa; }
+    .eq-card.st-warn { border-left-color: var(--warn); background: #fffdf5; }
+    .eq-card.st-mute { border-left-color: #94a3b8; background: #f8fafc; }
+    .eq-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .eq-id { font-size: 0.78rem; color: var(--primary-dark); font-weight: 800; }
+    .eq-type { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .eq-user { font-size: 1.02rem; font-weight: 800; margin: 2px 0; }
+    .eq-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    /* フォーム */
+    label.field-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 12px 0 4px;
+    }
+    input[type="text"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.14);
+    }
+
+    /* 詳細ビュー */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .info-box-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .info-box-val { font-size: 0.96rem; font-weight: 700; margin-top: 2px; }
+    .memo-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+    .memo-box.alert { background: var(--danger-bg); border-color: #fca5a5; color: #991b1b; }
+
+    /* 操作タブ */
+    .action-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 10px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .tab-btn.danger-tab.active {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    .radio-row { display: flex; gap: 10px; }
+    .radio-card {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 履歴 */
+    .history-item {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 9px 0;
+      font-size: 0.86rem;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* QR印刷 */
+    .qr-mode-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .qr-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-bottom: 10px; }
+    .qr-table th, .qr-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    .qr-table th { background: #f8fafc; font-weight: 700; }
+    .qr-table input[type="text"], .qr-table input[type="number"] { padding: 5px 7px; font-size: 0.84rem; }
+
+    .sheet-grid {
+      display: grid;
+      gap: 0;
+      background: #fff;
+      margin: 12px auto 0;
+      padding: 8mm;
+      max-width: 210mm;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+    .sheet-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .sheet-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .sheet-grid.cols-5 { grid-template-columns: repeat(5, 1fr); }
+    .qr-sticker {
+      border: 1px dashed #94a3b8;
+      padding: 3.5mm 2.5mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      background: #fff;
+    }
+    .sticker-cat {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 1.5mm;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cols-3 .sticker-cat { font-size: 11px; }
+    .cols-5 .sticker-cat { font-size: 8px; }
+    .sticker-qr svg { display: block; }
+    .cols-3 .sticker-qr svg { width: 34mm; height: 34mm; }
+    .cols-4 .sticker-qr svg { width: 26mm; height: 26mm; }
+    .cols-5 .sticker-qr svg { width: 21mm; height: 21mm; }
+    .sticker-id {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 1.5mm;
+      white-space: nowrap;
+    }
+    .cols-3 .sticker-id { font-size: 15px; }
+    .cols-5 .sticker-id { font-size: 10px; }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      z-index: 60;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      overflow-y: auto;
+      padding: 24px 12px;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 540px;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    /* トースト＆ユーティリティ */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      z-index: 100;
+      display: none;
+      max-width: 92%;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+    .hidden { display: none !important; }
+    .center-msg { text-align: center; padding: 36px 12px; color: var(--muted); }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    @page { size: A4 portrait; margin: 8mm; }
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      .no-print, .topbar, .toast { display: none !important; }
+      .container { max-width: none !important; padding: 0 !important; }
+      .sheet-grid { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
+      .qr-sticker { border: 0.5pt dashed #94a3b8 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="topbar-title" onclick="switchView('list')">
+    <span>♿</span>
+    <span id="headerTitle">福祉機器管理システム</span>
+  </div>
+  <nav class="topbar-nav" id="mainNav">
+    <button class="nav-btn active" data-view="list" onclick="switchView('list')">📋 機器一覧</button>
+    <button class="nav-btn" data-view="qr" onclick="switchView('qr')">🖨️ QR印刷</button>
+    <button class="nav-btn" data-view="logs" onclick="switchView('logs')">📜 履歴</button>
+    <button class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙️ 設定</button>
+    <button class="nav-btn" onclick="reloadState(true)">🔄 更新</button>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- 0. 認証画面 -->
+  <section id="viewPin" class="container-narrow hidden">
+    <div class="card" style="margin-top:24px;">
+      <h2 style="margin:0 0 8px;font-size:1.15rem;">🔒 職員パスコード入力</h2>
+      <p style="margin:0 0 14px;font-size:0.88rem;color:var(--muted);">入居者様のお名前を保護するため、初回のみパスコードを入力してください。</p>
+      <label class="field-label" for="pinInput">パスコード</label>
+      <input type="password" id="pinInput" placeholder="パスコードを入力" onkeydown="if(event.key==='Enter') submitPin()">
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary btn-full" id="pinBtn" onclick="submitPin()">認証して開く</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ローディング -->
+  <div id="loadingBox" class="card center-msg hidden">読み込み中...</div>
+
+  <!-- 1. 機器一覧（ダッシュボード） -->
+  <section id="viewList" class="hidden">
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>福祉機器 最新状況一覧</span>
+        <div class="row-actions">
+          <button class="btn btn-primary btn-sm" onclick="openRegisterModal('')">＋ 新規登録</button>
+          <button class="btn btn-secondary btn-sm" onclick="downloadExcel()">📥 Excel保存</button>
+          <button class="btn btn-secondary btn-sm" onclick="rebuildSheets()">🔄 シート再構築</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="機器ID・入居者名・メーカー・メモで検索..." oninput="renderList()">
+        <select id="filterType" onchange="renderList()"><option value="">すべての種別</option></select>
+        <select id="filterStatus" onchange="renderList()">
+          <option value="ACTIVE">現役のみ（破棄除く）</option>
+          <option value="">すべて表示</option>
+          <option value="稼働中">稼働中</option>
+          <option value="保管中">保管中</option>
+          <option value="ALERT">要点検・修理中・異常あり</option>
+          <option value="破棄">破棄のみ</option>
+        </select>
+      </div>
+
+      <div id="eqListGrid" class="eq-grid"></div>
+    </div>
+  </section>
+
+  <!-- 2. 機器詳細＆操作画面（QR読取時直行） -->
+  <section id="viewDetail" class="container-narrow hidden">
+    <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+      <button class="btn btn-secondary btn-sm" onclick="switchView('list')">← 一覧へ戻る</button>
+      <button class="btn btn-secondary btn-sm" onclick="openEditEquipmentModal()">✏️ 基本情報を編集</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
+        <div>
+          <div class="eq-id" id="d_id" style="font-size:0.86rem;"></div>
+          <div style="font-size:1.25rem;font-weight:800;margin-top:2px;" id="d_type"></div>
+          <div style="font-size:0.84rem;color:var(--muted);" id="d_model"></div>
+        </div>
+        <div id="d_badge"></div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="info-box-label">現在の使用者</div>
+          <div class="info-box-val" id="d_user"></div>
+        </div>
+        <div class="info-box">
+          <div class="info-box-label">最終点検・異常有無</div>
+          <div class="info-box-val" id="d_check"></div>
+        </div>
+        <div class="info-box">
+          <div class="info-box-label">導入日</div>
+          <div class="info-box-val" id="d_purchase"></div>
+        </div>
+      </div>
+
+      <div id="d_memoBox" class="memo-box">
+        <div class="info-box-label">最新の不具合・対応メモ</div>
+        <div id="d_memo" style="margin-top:2px;font-weight:600;"></div>
+      </div>
+      <div style="margin-top:8px;font-size:0.78rem;color:var(--muted);text-align:right;" id="d_updated"></div>
+    </div>
+
+    <!-- 操作フォーム -->
+    <div class="card">
+      <div class="card-title">操作を選択して記録</div>
+      <div class="action-tabs">
+        <button class="tab-btn active" id="tab_check" onclick="selectActionTab('定期点検')">✅ 定期点検</button>
+        <button class="tab-btn" id="tab_user" onclick="selectActionTab('使用者変更')">👤 使用者変更</button>
+        <button class="tab-btn danger-tab" id="tab_defect" onclick="selectActionTab('不具合報告')">⚠️ 不具合報告</button>
+        <button class="tab-btn" id="tab_fix" onclick="selectActionTab('不具合対応完了')">🔧 対応・修理完了</button>
+        <button class="tab-btn danger-tab" id="tab_dispose" style="grid-column:1 / -1;" onclick="selectActionTab('破棄')">🗑️ 破棄登録（使用終了・廃棄）</button>
+      </div>
+
+      <label class="field-label" for="f_staff">記録者（職員名）※必須</label>
+      <input type="text" id="f_staff" placeholder="例：若村">
+
+      <!-- 定期点検 -->
+      <div id="form_check">
+        <label class="field-label">点検結果</label>
+        <div class="radio-row">
+          <label class="radio-card"><input type="radio" name="checkResult" value="異常なし" checked onchange="toggleCheckDefect()"> 異常なし</label>
+          <label class="radio-card"><input type="radio" name="checkResult" value="異常あり" onchange="toggleCheckDefect()"> 異常あり</label>
+        </div>
+        <div id="checkDefectArea" class="hidden">
+          <label class="field-label" for="f_checkDefect">異常の詳細</label>
+          <textarea id="f_checkDefect" placeholder="例：左ブレーキの効きが甘い、空気圧低下など"></textarea>
+        </div>
+        <label class="field-label" for="f_checkNote">点検メモ（任意）</label>
+        <input type="text" id="f_checkNote" placeholder="例：清拭・空気補充実施">
+      </div>
+
+      <!-- 使用者変更 -->
+      <div id="form_user" class="hidden">
+        <label class="field-label" for="f_newUser">新しい使用者（入居者フルネーム）</label>
+        <input type="text" id="f_newUser" placeholder="未使用・保管に戻す場合は空欄">
+        <label class="field-label" for="f_newStatusUser">変更後の状態</label>
+        <select id="f_newStatusUser">
+          <option value="稼働中">稼働中</option>
+          <option value="保管中">保管中</option>
+          <option value="要点検">要点検</option>
+          <option value="修理中">修理中</option>
+        </select>
+        <label class="field-label" for="f_userNote">変更理由・備考（任意）</label>
+        <input type="text" id="f_userNote" placeholder="例：退所に伴い返却／居室移動など">
+      </div>
+
+      <!-- 不具合報告 -->
+      <div id="form_defect" class="hidden">
+        <label class="field-label" for="f_defectPart">不具合の部位</label>
+        <select id="f_defectPart"></select>
+        <label class="field-label" for="f_defectDetail">不具合の詳細 ※必須</label>
+        <textarea id="f_defectDetail" placeholder="例：右フットレストのネジが外れて固定できない"></textarea>
+        <label class="field-label" for="f_defectStatus">機器の状態</label>
+        <select id="f_defectStatus">
+          <option value="修理中">修理中（使用不可）</option>
+          <option value="要点検">要点検（経過観察）</option>
+        </select>
+      </div>
+
+      <!-- 対応完了 -->
+      <div id="form_fix" class="hidden">
+        <label class="field-label" for="f_responseDetail">対応内容 ※必須</label>
+        <textarea id="f_responseDetail" placeholder="例：業者にて部品交換完了／ネジ締め直し実施"></textarea>
+        <label class="field-label" for="f_fixStatus">対応後の状態</label>
+        <select id="f_fixStatus">
+          <option value="稼働中">稼働中（使用再開）</option>
+          <option value="保管中">保管中（予備へ戻す）</option>
+          <option value="破棄">破棄（使用終了）</option>
+        </select>
+      </div>
+
+      <!-- 破棄 -->
+      <div id="form_dispose" class="hidden">
+        <label class="field-label" for="f_disposeReason">破棄の理由・詳細 ※必須</label>
+        <textarea id="f_disposeReason" placeholder="例：フレーム破損により修理不可のため破棄／老朽化により入れ替え"></textarea>
+        <label class="field-label" for="f_disposeNote">処分方法・備考（任意）</label>
+        <input type="text" id="f_disposeNote" placeholder="例：業者回収済／粗大ごみ手配予定">
+      </div>
+
+      <div style="margin-top:14px;">
+        <button id="submitActionBtn" class="btn btn-primary btn-full" onclick="submitAction()">定期点検を登録する</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">この機器の直近履歴</div>
+      <div id="detailHistoryList"></div>
+    </div>
+  </section>
+
+  <!-- 3. QRシール一括印刷 -->
+  <section id="viewQr" class="hidden">
+    <div class="card no-print">
+      <div class="card-title">
+        <span>🖨️ QRシール一括作成・A4印刷</span>
+        <div class="row-actions">
+          <select id="qrCols" style="width:auto;padding:6px 10px;" onchange="renderQrSheet()">
+            <option value="3">3列（大：15枚/A4）</option>
+            <option value="4" selected>4列（標準：24枚/A4）</option>
+            <option value="5">5列（小：35枚/A4）</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ A4で印刷する</button>
+        </div>
+      </div>
+
+      <div class="qr-mode-tabs">
+        <button class="btn btn-primary btn-sm" id="qrModeRegBtn" onclick="setQrMode('registered')">登録済み機器から印刷</button>
+        <button class="btn btn-secondary btn-sm" id="qrModeBatchBtn" onclick="setQrMode('batch')">連番で一括発行して印刷</button>
+      </div>
+
+      <div style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">
+        QRコードの遷移先URL：<strong id="qrBaseUrlDisp"></strong>
+      </div>
+
+      <!-- モードA: 登録済み機器 -->
+      <div id="qrModeRegistered">
+        <div class="row-actions" style="margin-bottom:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="toggleAllRegQr(true)">現役をすべて選択</button>
+          <button class="btn btn-secondary btn-sm" onclick="toggleAllRegQr(false)">すべて解除</button>
+          <span id="qrCountInfo" style="font-size:0.84rem;font-weight:700;color:var(--primary-dark);"></span>
+        </div>
+        <div id="qrRegCheckList" style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;"></div>
+      </div>
+
+      <!-- モードB: 連番一括発行 -->
+      <div id="qrModeBatch" class="hidden">
+        <table class="qr-table">
+          <thead>
+            <tr>
+              <th style="width:36px;">選択</th>
+              <th>機器種別（ラベル表示）</th>
+              <th style="width:110px;">ID頭文字</th>
+              <th style="width:80px;">開始番号</th>
+              <th style="width:80px;">枚数</th>
+            </tr>
+          </thead>
+          <tbody id="qrBatchTbody"></tbody>
+        </table>
+        <div class="row-actions">
+          <button class="btn btn-secondary btn-sm" onclick="addQrBatchRow()">＋ 行を追加</button>
+          <button class="btn btn-primary btn-sm" onclick="renderQrSheet()">QRプレビュー更新</button>
+          <span id="qrBatchCountInfo" style="font-size:0.84rem;font-weight:700;color:var(--primary-dark);"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="qrSheetContainer" class="sheet-grid cols-4"></div>
+  </section>
+
+  <!-- 4. 全履歴ログ -->
+  <section id="viewLogs" class="hidden">
+    <div class="card">
+      <div class="card-title">📜 全体の操作履歴（直近150件）</div>
+      <div class="filter-bar">
+        <input type="text" id="logSearchInput" placeholder="機器ID・種別・操作種別・職員名・内容で絞り込み..." oninput="renderAllLogs()">
+      </div>
+      <div id="allLogsContainer"></div>
+    </div>
+  </section>
+
+  <!-- 5. 設定 -->
+  <section id="viewSettings" class="container-narrow hidden">
+    <div class="card">
+      <div class="card-title">⚙️ システム設定</div>
+      <label class="field-label" for="s_facilityName">施設・システム名</label>
+      <input type="text" id="s_facilityName">
+
+      <label class="field-label" for="s_pin">職員パスコード（空欄にすると認証なし）</label>
+      <input type="text" id="s_pin" placeholder="例：1234">
+
+      <label class="field-label" for="s_publicUrl">公開WebアプリURL（QRコード生成用）</label>
+      <input type="text" id="s_publicUrl" placeholder="https://tokuyoutab7-crypto.github.io/welfare-equipment/">
+
+      <label class="field-label" for="s_types">機器種別マスタ（1行に1つ）</label>
+      <textarea id="s_types" style="min-height:140px;"></textarea>
+
+      <label class="field-label" for="s_parts">不具合部位マスタ（1行に1つ）</label>
+      <textarea id="s_parts" style="min-height:110px;"></textarea>
+
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="saveSettingsBtn" onclick="saveSettings()">設定を保存する</button>
+        <button class="btn btn-secondary" onclick="logoutPin()">🔒 パスコード認証をリセット</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔗 Googleスプレッドシート</div>
+      <p style="font-size:0.86rem;color:var(--muted);margin:0 0 10px;">
+        スプレッドシート側で直接編集した場合も、約25秒以内に社内Excel（Zドライブ）へ自動反映されます。
+      </p>
+      <a id="sheetLinkBtn" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">📊 スプレッドシートを開く</a>
+    </div>
+  </section>
+
+</div>
+
+<!-- 新規登録モーダル -->
+<div id="registerModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="card-title">
+      <span>＋ 福祉機器の新規登録</span>
+      <button class="btn btn-secondary btn-sm" onclick="closeRegisterModal()">閉じる</button>
+    </div>
+    <p id="regModalDesc" style="margin:0 0 8px;font-size:0.84rem;color:var(--muted);"></p>
+
+    <label class="field-label" for="r_id">機器ID ※必須</label>
+    <input type="text" id="r_id" placeholder="例：普通001 / 車いす001">
+
+    <label class="field-label" for="r_type">機器種別 ※必須</label>
+    <select id="r_type"></select>
+
+    <label class="field-label" for="r_model">メーカー・型番</label>
+    <input type="text" id="r_model" placeholder="例：カワムラサイクル WAVIT">
+
+    <label class="field-label" for="r_purchaseDate">導入日</label>
+    <input type="date" id="r_purchaseDate">
+
+    <label class="field-label" for="r_user">使用する入居者名（フルネーム）</label>
+    <input type="text" id="r_user" placeholder="保管中の場合は空欄でOK">
+
+    <label class="field-label" for="r_staff">登録者（職員名）※必須</label>
+    <input type="text" id="r_staff" placeholder="例：若村">
+
+    <label class="field-label" for="r_note">備考（任意）</label>
+    <input type="text" id="r_note" placeholder="例：2階東ユニット配置">
+
+    <div style="margin-top:14px;display:flex;gap:8px;">
+      <button class="btn btn-primary btn-full" id="registerBtn" onclick="submitRegister()">新規登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 基本情報編集モーダル -->
+<div id="editModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="card-title">
+      <span>✏️ 機器の基本情報を編集</span>
+      <button class="btn btn-secondary btn-sm" onclick="closeEditModal()">閉じる</button>
+    </div>
+    <div style="font-size:0.86rem;font-weight:700;color:var(--primary-dark);margin-bottom:6px;" id="e_idDisp"></div>
+
+    <label class="field-label" for="e_type">機器種別 ※必須</label>
+    <select id="e_type"></select>
+
+    <label class="field-label" for="e_model">メーカー・型番</label>
+    <input type="text" id="e_model">
+
+    <label class="field-label" for="e_purchaseDate">導入日</label>
+    <input type="date" id="e_purchaseDate">
+
+    <label class="field-label" for="e_staff">更新者（職員名）※必須</label>
+    <input type="text" id="e_staff">
+
+    <div style="margin-top:14px;">
+      <button class="btn btn-primary btn-full" id="editSaveBtn" onclick="submitEditEquipment()">変更を保存する</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 【設定】Google Apps Script のウェブアプリURL（/exec で終わるURL）
+  // デプロイし直してURLが変わった場合は、下の1行を新しいURLへ書き換えてください。
+  // =========================================================================
+  const GAS_API_URL = '<?= webAppUrl ?>';
+
+  const STORAGE_PIN = 'welfare_v2_pin';
+  const STORAGE_STAFF = 'welfare_v2_staff';
+
+  const DEFAULT_QR_BATCH = [
+    { checked: true, name: '普通型車いす', prefix: '普通', start: 1, count: 10 },
+    { checked: false, name: '跳ね上げ式車いす', prefix: '跳上', start: 1, count: 5 },
+    { checked: false, name: 'リクライニング車いす', prefix: 'リク', start: 1, count: 5 },
+    { checked: false, name: 'チルト・リクライニング車いす', prefix: 'チル', start: 1, count: 5 },
+    { checked: false, name: '歩行器・シルバーカー', prefix: '歩行', start: 1, count: 5 },
+    { checked: false, name: '介護用ベッド', prefix: 'ベド', start: 1, count: 10 },
+    { checked: false, name: 'エアマット', prefix: 'エア', start: 1, count: 5 },
+    { checked: false, name: 'リフト・スライディングボード', prefix: 'リフ', start: 1, count: 3 },
+    { checked: false, name: '見守り機器', prefix: '見守', start: 1, count: 5 }
+  ];
+
+  let appState = null;
+  let currentView = 'list';
+  let currentEqId = '';
+  let currentAction = '定期点検';
+  let qrMode = 'registered';
+  let qrSelectedIds = new Set();
+  let qrBatchRows = JSON.parse(JSON.stringify(DEFAULT_QR_BATCH));
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialQueryId = ('<?= initialId ?>' || urlParams.get('id') || '').trim();
+
+  function getSavedPin() { try { return localStorage.getItem(STORAGE_PIN) || ''; } catch (_) { return ''; } }
+  function setSavedPin(v) { try { localStorage.setItem(STORAGE_PIN, v); } catch (_) {} }
+  function getSavedStaff() { try { return localStorage.getItem(STORAGE_STAFF) || ''; } catch (_) { return ''; } }
+  function setSavedStaff(v) { try { localStorage.setItem(STORAGE_STAFF, v); } catch (_) {} }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+  }
+
+  function setLoading(flag) {
+    document.getElementById('loadingBox').classList.toggle('hidden', !flag);
+  }
+
+  function hideAllViews() {
+    ['viewPin', 'viewList', 'viewDetail', 'viewQr', 'viewLogs', 'viewSettings']
+      .forEach(id => document.getElementById(id).classList.add('hidden'));
+  }
+
+  async function callApi(api, body) {
+    const cleanUrl = GAS_API_URL.replace('/a/*/macros/s/', '/macros/s/');
+    const payload = Object.assign({ api: api, pin: getSavedPin() }, body || {});
+    const res = await fetch(cleanUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('通信エラー (HTTP ' + res.status + ')');
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || '処理に失敗しました');
+    return json;
+  }
+
+  window.addEventListener('DOMContentLoaded', initApp);
+
+  async function initApp() {
+    const savedStaff = getSavedStaff();
+    if (savedStaff) {
+      ['f_staff', 'r_staff', 'e_staff'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = savedStaff;
+      });
+    }
+    hideAllViews();
+    setLoading(true);
+    try {
+      const res = await fetch(GAS_API_URL.replace('/a/*/macros/s/', '/macros/s/') + '?api=ping&_t=' + Date.now(), {
+        method: 'GET',
+        credentials: 'omit',
+        redirect: 'follow'
+      });
+      const ping = await res.json();
+      if (ping && ping.facilityName) {
+        document.getElementById('headerTitle').textContent = ping.facilityName;
+        document.title = ping.facilityName;
+      }
+      if (ping && ping.pinRequired && !getSavedPin()) {
+        setLoading(false);
+        document.getElementById('mainNav').classList.add('hidden');
+        document.getElementById('viewPin').classList.remove('hidden');
+        return;
+      }
+      await reloadState(false, true);
+    } catch (err) {
+      setLoading(false);
+      document.getElementById('viewPin').classList.remove('hidden');
+      showToast('初期接続エラー: ' + err.message);
+    }
+  }
+
+  async function submitPin() {
+    const pin = document.getElementById('pinInput').value.trim();
+    const btn = document.getElementById('pinBtn');
+    btn.disabled = true;
+    btn.textContent = '確認中...';
+    try {
+      await callApi('verify_pin', { pin: pin });
+      setSavedPin(pin);
+      document.getElementById('mainNav').classList.remove('hidden');
+      await reloadState(false, true);
+    } catch (err) {
+      showToast(err.message || 'パスコードが違います');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '認証して開く';
+    }
+  }
+
+  function logoutPin() {
+    try { localStorage.removeItem(STORAGE_PIN); } catch (_) {}
+    showToast('パスコード認証をリセットしました');
+    location.reload();
+  }
+
+  async function reloadState(showNotice, isFirstLoad) {
+    if (!appState) {
+      hideAllViews();
+      setLoading(true);
+    }
+    try {
+      const res = await callApi('state', {});
+      appState = res.state;
+      setLoading(false);
+      document.getElementById('mainNav').classList.remove('hidden');
+      applyStateToUi();
+
+      if (isFirstLoad && initialQueryId) {
+        openEquipmentById(initialQueryId);
+      } else if (currentView === 'detail' && currentEqId) {
+        openEquipmentById(currentEqId);
+      } else {
+        switchView(currentView || 'list');
+      }
+
+      if (showNotice) showToast('最新データを読み込みました');
+    } catch (err) {
+      setLoading(false);
+      if (String(err.message).includes('パスコード')) {
+        try { localStorage.removeItem(STORAGE_PIN); } catch (_) {}
+        hideAllViews();
+        document.getElementById('mainNav').classList.add('hidden');
+        document.getElementById('viewPin').classList.remove('hidden');
+      }
+      showToast('読み込みエラー: ' + err.message);
+    }
+  }
+
+  function applyStateToUi() {
+    if (!appState) return;
+    document.getElementById('headerTitle').textContent = appState.facilityName || '福祉機器管理システム';
+    document.title = appState.facilityName || '福祉機器管理システム';
+
+    const types = (appState.options && appState.options.types) || [];
+    const parts = (appState.options && appState.options.parts) || ['その他'];
+
+    const fType = document.getElementById('filterType');
+    const prevType = fType.value;
+    fType.innerHTML = '<option value="">すべての種別</option>' +
+      types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    fType.value = prevType;
+
+    const typeOptsHtml = types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    document.getElementById('r_type').innerHTML = typeOptsHtml;
+    document.getElementById('e_type').innerHTML = typeOptsHtml;
+    document.getElementById('f_defectPart').innerHTML = parts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+
+    // 設定フォーム
+    document.getElementById('s_facilityName').value = appState.facilityName || '';
+    document.getElementById('s_pin').value = getSavedPin() || '';
+    document.getElementById('s_publicUrl').value = appState.publicUrl || getDefaultPublicUrl();
+    document.getElementById('s_types').value = types.join('\n');
+    document.getElementById('s_parts').value = parts.join('\n');
+    document.getElementById('sheetLinkBtn').href = appState.sheetUrl || '#';
+
+    // QR選択の初期値（初回のみ現役機器を選択）
+    if (qrSelectedIds.size === 0 && appState.equipment) {
+      appState.equipment.forEach(e => {
+        if (e.status !== '破棄' && e.status !== '廃棄済') qrSelectedIds.add(e.id);
+      });
+    }
+
+    renderStats();
+    renderList();
+    renderAllLogs();
+    renderQrControls();
+  }
+
+  function switchView(view) {
+    currentView = view;
+    hideAllViews();
+    document.querySelectorAll('.nav-btn[data-view]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-view') === view);
+    });
+    if (view === 'list') {
+      document.getElementById('viewList').classList.remove('hidden');
+      renderStats();
+      renderList();
+    } else if (view === 'detail') {
+      document.getElementById('viewDetail').classList.remove('hidden');
+    } else if (view === 'qr') {
+      document.getElementById('viewQr').classList.remove('hidden');
+      renderQrControls();
+      renderQrSheet();
+    } else if (view === 'logs') {
+      document.getElementById('viewLogs').classList.remove('hidden');
+      renderAllLogs();
+    } else if (view === 'settings') {
+      document.getElementById('viewSettings').classList.remove('hidden');
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function isDisposed(eq) {
+    return eq.status === '破棄' || eq.status === '廃棄済';
+  }
+  function isAlert(eq) {
+    return !isDisposed(eq) && (eq.status === '修理中' || eq.status === '要点検' || eq.lastCheckResult === '異常あり');
+  }
+
+  function renderStats() {
+    const list = (appState && appState.equipment) || [];
+    const active = list.filter(e => !isDisposed(e));
+    const inUse = active.filter(e => e.status === '稼働中').length;
+    const stock = active.filter(e => e.status === '保管中').length;
+    const alerts = list.filter(e => isAlert(e)).length;
+    const disposed = list.filter(e => isDisposed(e)).length;
+
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card" onclick="quickFilter('ACTIVE')"><div class="stat-label">現役台数</div><div class="stat-num">${active.length}</div></div>
+      <div class="stat-card stat-ok" onclick="quickFilter('稼働中')"><div class="stat-label">稼働中</div><div class="stat-num">${inUse}</div></div>
+      <div class="stat-card" onclick="quickFilter('保管中')"><div class="stat-label">保管中（予備）</div><div class="stat-num">${stock}</div></div>
+      <div class="stat-card stat-warn" onclick="quickFilter('ALERT')"><div class="stat-label">要点検・修理中</div><div class="stat-num">${alerts}</div></div>
+      <div class="stat-card stat-mute" onclick="quickFilter('破棄')"><div class="stat-label">破棄済み</div><div class="stat-num">${disposed}</div></div>
+    `;
+  }
+
+  function quickFilter(statusVal) {
+    document.getElementById('filterStatus').value = statusVal;
+    renderList();
+  }
+
+  function badgeClass(eq) {
+    if (isDisposed(eq)) return 'badge-mute';
+    if (eq.status === '修理中' || eq.lastCheckResult === '異常あり') return 'badge-danger';
+    if (eq.status === '要点検') return 'badge-warn';
+    if (eq.status === '保管中') return 'badge-mute';
+    return 'badge-ok';
+  }
+
+  function renderList() {
+    const list = (appState && appState.equipment) || [];
+    const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+    const fType = document.getElementById('filterType').value;
+    const fStatus = document.getElementById('filterStatus').value;
+
+    const filtered = list.filter(eq => {
+      if (fType && eq.type !== fType) return false;
+      if (fStatus === 'ACTIVE' && isDisposed(eq)) return false;
+      else if (fStatus === 'ALERT' && !isAlert(eq)) return false;
+      else if (fStatus === '破棄' && !isDisposed(eq)) return false;
+      else if (fStatus && fStatus !== 'ACTIVE' && fStatus !== 'ALERT' && fStatus !== '破棄' && eq.status !== fStatus) return false;
+
+      if (q) {
+        const hay = [eq.id, eq.type, eq.model, eq.currentUser, eq.status, eq.latestMemo].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const box = document.getElementById('eqListGrid');
+    if (filtered.length === 0) {
+      box.innerHTML = '<div class="center-msg" style="grid-column:1 / -1;">該当する福祉機器がありません。</div>';
+      return;
+    }
+
+    box.innerHTML = filtered.map(eq => {
+      let cardCls = '';
+      if (isDisposed(eq)) cardCls = 'st-mute';
+      else if (eq.status === '修理中' || eq.lastCheckResult === '異常あり') cardCls = 'st-danger';
+      else if (eq.status === '要点検') cardCls = 'st-warn';
+
+      return `
+        <div class="eq-card ${cardCls}" onclick="openEquipmentById('${escapeHtml(eq.id)}')">
+          <div class="eq-card-top">
+            <div>
+              <div class="eq-id">${escapeHtml(eq.id)}</div>
+              <div class="eq-type">${escapeHtml(eq.type)}${eq.model ? ' / ' + escapeHtml(eq.model) : ''}</div>
+            </div>
+            <span class="badge ${badgeClass(eq)}">${escapeHtml(eq.status || '稼働中')}</span>
+          </div>
+          <div class="eq-user">${escapeHtml(eq.currentUser || '（未使用・保管）')}</div>
+          <div class="eq-meta">点検：${escapeHtml(eq.lastCheckDate || '未')}（${escapeHtml(eq.lastCheckResult || '-')}）</div>
+          ${eq.latestMemo ? `<div class="eq-meta" style="color:var(--text);">📝 ${escapeHtml(eq.latestMemo)}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openEquipmentById(id) {
+    currentEqId = id;
+    const list = (appState && appState.equipment) || [];
+    const eq = list.find(e => e.id === id);
+    if (!eq) {
+      switchView('list');
+      openRegisterModal(id);
+      return;
+    }
+
+    document.getElementById('d_id').textContent = '機器ID：' + eq.id;
+    document.getElementById('d_type').textContent = eq.type || '福祉機器';
+    document.getElementById('d_model').textContent = eq.model ? ('メーカー・型番：' + eq.model) : '';
+    document.getElementById('d_user').textContent = eq.currentUser || '（未使用・保管）';
+    document.getElementById('d_check').textContent = (eq.lastCheckDate || '未点検') + ' / ' + (eq.lastCheckResult || '-');
+    document.getElementById('d_purchase').textContent = eq.purchaseDate || '-';
+    document.getElementById('d_memo').textContent = eq.latestMemo || '特記事項なし';
+    document.getElementById('d_updated').textContent = '最終更新：' + (eq.updatedAt || '-') + '（' + (eq.updatedBy || '-') + '）';
+    document.getElementById('d_badge').innerHTML = `<span class="badge ${badgeClass(eq)}">${escapeHtml(eq.status || '稼働中')}</span>`;
+
+    const memoBox = document.getElementById('d_memoBox');
+    memoBox.classList.toggle('alert', eq.status === '修理中' || eq.lastCheckResult === '異常あり');
+
+    const logs = ((appState && appState.recentLogs) || []).filter(l => l.equipmentId === id);
+    const histEl = document.getElementById('detailHistoryList');
+    if (logs.length === 0) {
+      histEl.innerHTML = '<div style="font-size:0.86rem;color:var(--muted);">履歴はまだありません。</div>';
+    } else {
+      histEl.innerHTML = logs.slice(0, 30).map(h => {
+        const detail = [h.userAfter ? '使用者: ' + h.userAfter : '', h.checkResult, h.defectDetail, h.responseDetail, h.note]
+          .filter(Boolean).join(' / ');
+        return `
+          <div class="history-item">
+            <div class="history-meta">
+              <strong style="color:var(--text);">${escapeHtml(h.actionType)}</strong>
+              <span>${escapeHtml(h.timestamp)}（${escapeHtml(h.staff || '-')}）</span>
+            </div>
+            <div style="margin-top:3px;">${escapeHtml(detail || '-')}</div>
+          </div>`;
+      }).join('');
+    }
+
+    selectActionTab('定期点検');
+    switchView('detail');
+  }
+
+  function selectActionTab(action) {
+    currentAction = action;
+    const map = {
+      '定期点検': ['tab_check', 'form_check'],
+      '使用者変更': ['tab_user', 'form_user'],
+      '不具合報告': ['tab_defect', 'form_defect'],
+      '不具合対応完了': ['tab_fix', 'form_fix'],
+      '破棄': ['tab_dispose', 'form_dispose']
+    };
+    Object.keys(map).forEach(k => {
+      document.getElementById(map[k][0]).classList.toggle('active', k === action);
+      document.getElementById(map[k][1]).classList.toggle('hidden', k !== action);
+    });
+    const btn = document.getElementById('submitActionBtn');
+    btn.classList.toggle('btn-danger', action === '不具合報告' || action === '破棄');
+    btn.classList.toggle('btn-primary', action !== '不具合報告' && action !== '破棄');
+    btn.textContent = action + 'を登録する';
+  }
+
+  function toggleCheckDefect() {
+    const val = document.querySelector('input[name="checkResult"]:checked').value;
+    document.getElementById('checkDefectArea').classList.toggle('hidden', val !== '異常あり');
+  }
+
+  async function submitAction() {
+    const staff = document.getElementById('f_staff').value.trim();
+    if (!staff) return showToast('記録者（職員名）を入力してください');
+    setSavedStaff(staff);
+
+    const payload = { id: currentEqId, actionType: currentAction, staff: staff };
+    if (currentAction === '定期点検') {
+      payload.checkResult = document.querySelector('input[name="checkResult"]:checked').value;
+      payload.defectDetail = document.getElementById('f_checkDefect').value.trim();
+      payload.note = document.getElementById('f_checkNote').value.trim();
+    } else if (currentAction === '使用者変更') {
+      payload.newUser = document.getElementById('f_newUser').value.trim();
+      payload.newStatus = document.getElementById('f_newStatusUser').value;
+      payload.note = document.getElementById('f_userNote').value.trim();
+    } else if (currentAction === '不具合報告') {
+      payload.defectPart = document.getElementById('f_defectPart').value;
+      payload.defectDetail = document.getElementById('f_defectDetail').value.trim();
+      payload.newStatus = document.getElementById('f_defectStatus').value;
+      if (!payload.defectDetail) return showToast('不具合の詳細を入力してください');
+    } else if (currentAction === '不具合対応完了') {
+      payload.responseDetail = document.getElementById('f_responseDetail').value.trim();
+      payload.newStatus = document.getElementById('f_fixStatus').value;
+      if (!payload.responseDetail) return showToast('対応内容を入力してください');
+    } else if (currentAction === '破棄') {
+      payload.responseDetail = document.getElementById('f_disposeReason').value.trim();
+      payload.note = document.getElementById('f_disposeNote').value.trim();
+      if (!payload.responseDetail) return showToast('破棄の理由を入力してください');
+      if (!confirm('機器「' + currentEqId + '」を破棄登録しますか？（「破棄」シートへ移動します）')) return;
+    }
+
+    const btn = document.getElementById('submitActionBtn');
+    btn.disabled = true;
+    btn.textContent = '送信中...';
+    try {
+      const res = await callApi('action', { payload: payload });
+      appState = res.state;
+      applyStateToUi();
+      ['f_checkDefect','f_checkNote','f_newUser','f_userNote','f_defectDetail','f_responseDetail','f_disposeReason','f_disposeNote']
+        .forEach(id => { document.getElementById(id).value = ''; });
+      showToast(res.message || '登録しました');
+      openEquipmentById(currentEqId);
+    } catch (err) {
+      showToast('エラー: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = currentAction + 'を登録する';
+    }
+  }
+
+  function openRegisterModal(prefillId) {
+    document.getElementById('r_id').value = prefillId || '';
+    document.getElementById('r_model').value = '';
+    document.getElementById('r_user').value = '';
+    document.getElementById('r_note').value = '';
+    document.getElementById('r_purchaseDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('r_staff').value = getSavedStaff();
+    document.getElementById('regModalDesc').textContent = prefillId
+      ? 'QRコード「' + prefillId + '」は未登録です。基本情報を入力して新規登録してください。'
+      : '新しい福祉機器を台帳へ登録します。';
+    document.getElementById('registerModal').classList.remove('hidden');
+  }
+
+  function closeRegisterModal() {
+    document.getElementById('registerModal').classList.add('hidden');
+  }
+
+  async function submitRegister() {
+    const id = document.getElementById('r_id').value.trim();
+    const staff = document.getElementById('r_staff').value.trim();
+    if (!id) return showToast('機器IDを入力してください');
+    if (!staff) return showToast('登録者（職員名）を入力してください');
+    setSavedStaff(staff);
+
+    const payload = {
+      id: id,
+      type: document.getElementById('r_type').value,
+      model: document.getElementById('r_model').value.trim(),
+      purchaseDate: document.getElementById('r_purchaseDate').value,
+      currentUser: document.getElementById('r_user').value.trim(),
+      staff: staff,
+      note: document.getElementById('r_note').value.trim()
+    };
+
+    const btn = document.getElementById('registerBtn');
+    btn.disabled = true;
+    btn.textContent = '登録中...';
+    try {
+      const res = await callApi('register', { payload: payload });
+      appState = res.state;
+      qrSelectedIds.add(id);
+      applyStateToUi();
+      closeRegisterModal();
+      showToast(res.message || '新規登録しました');
+      openEquipmentById(id);
+    } catch (err) {
+      showToast('エラー: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '新規登録する';
+    }
+  }
+
+  function openEditEquipmentModal() {
+    const eq = ((appState && appState.equipment) || []).find(e => e.id === currentEqId);
+    if (!eq) return;
+    document.getElementById('e_idDisp').textContent = '機器ID：' + eq.id;
+    document.getElementById('e_type').value = eq.type;
+    document.getElementById('e_model').value = eq.model || '';
+    document.getElementById('e_purchaseDate').value = (eq.purchaseDate || '').replace(/\//g, '-').slice(0, 10);
+    document.getElementById('e_staff').value = getSavedStaff();
+    document.getElementById('editModal').classList.remove('hidden');
+  }
+
+  function closeEditModal() {
+    document.getElementById('editModal').classList.add('hidden');
+  }
+
+  async function submitEditEquipment() {
+    const staff = document.getElementById('e_staff').value.trim();
+    if (!staff) return showToast('更新者（職員名）を入力してください');
+    setSavedStaff(staff);
+
+    const btn = document.getElementById('editSaveBtn');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+    try {
+      const res = await callApi('update_equipment', {
+        payload: {
+          id: currentEqId,
+          type: document.getElementById('e_type').value,
+          model: document.getElementById('e_model').value.trim(),
+          purchaseDate: document.getElementById('e_purchaseDate').value,
+          staff: staff
+        }
+      });
+      appState = res.state;
+      applyStateToUi();
+      closeEditModal();
+      showToast(res.message || '更新しました');
+      openEquipmentById(currentEqId);
+    } catch (err) {
+      showToast('エラー: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '変更を保存する';
+    }
+  }
+
+  /* ================= QR印刷 ================= */
+  function getDefaultPublicUrl() {
+    if (window.location.protocol.startsWith('http')) {
+      return window.location.origin + window.location.pathname;
+    }
+    return (appState && appState.publicUrl) || 'https://tokuyoutab7-crypto.github.io/welfare-equipment/';
+  }
+
+  function getQrBaseUrl() {
+    const configured = appState && appState.publicUrl ? appState.publicUrl.trim() : '';
+    return configured || getDefaultPublicUrl();
+  }
+
+  function setQrMode(mode) {
+    qrMode = mode;
+    document.getElementById('qrModeRegistered').classList.toggle('hidden', mode !== 'registered');
+    document.getElementById('qrModeBatch').classList.toggle('hidden', mode !== 'batch');
+    document.getElementById('qrModeRegBtn').className = mode === 'registered' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    document.getElementById('qrModeBatchBtn').className = mode === 'batch' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    renderQrSheet();
+  }
+
+  function renderQrControls() {
+    document.getElementById('qrBaseUrlDisp').textContent = getQrBaseUrl();
+
+    // 登録済み一覧チェックボックス
+    const list = (appState && appState.equipment) || [];
+    const box = document.getElementById('qrRegCheckList');
+    box.innerHTML = list.map(eq => {
+      const checked = qrSelectedIds.has(eq.id) ? 'checked' : '';
+      return `
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;padding:4px 6px;border-radius:6px;background:#f8fafc;cursor:pointer;">
+          <input type="checkbox" ${checked} onchange="toggleRegQrId('${escapeHtml(eq.id)}', this.checked)">
+          <span><strong>${escapeHtml(eq.id)}</strong> (${escapeHtml(eq.type)})</span>
+        </label>`;
+    }).join('') || '<div style="color:var(--muted);font-size:0.84rem;">登録済み機器がありません</div>';
+
+    // 連番テーブル
+    const tbody = document.getElementById('qrBatchTbody');
+    tbody.innerHTML = qrBatchRows.map((row, idx) => `
+      <tr>
+        <td style="text-align:center;"><input type="checkbox" ${row.checked ? 'checked' : ''} onchange="qrBatchRows[${idx}].checked=this.checked;renderQrSheet()"></td>
+        <td><input type="text" value="${escapeHtml(row.name)}" onchange="qrBatchRows[${idx}].name=this.value"></td>
+        <td><input type="text" value="${escapeHtml(row.prefix)}" onchange="qrBatchRows[${idx}].prefix=this.value"></td>
+        <td><input type="number" min="1" value="${row.start}" onchange="qrBatchRows[${idx}].start=Number(this.value)||1"></td>
+        <td><input type="number" min="0" max="100" value="${row.count}" onchange="qrBatchRows[${idx}].count=Number(this.value)||0"></td>
+      </tr>
+    `).join('');
+  }
+
+  function toggleRegQrId(id, on) {
+    if (on) qrSelectedIds.add(id); else qrSelectedIds.delete(id);
+    renderQrSheet();
+  }
+
+  function toggleAllRegQr(on) {
+    qrSelectedIds.clear();
+    if (on && appState && appState.equipment) {
+      appState.equipment.forEach(e => { if (!isDisposed(e)) qrSelectedIds.add(e.id); });
+    }
+    renderQrControls();
+    renderQrSheet();
+  }
+
+  function addQrBatchRow() {
+    qrBatchRows.push({ checked: true, name: '新しい機器', prefix: '機器', start: 1, count: 5 });
+    renderQrControls();
+    renderQrSheet();
+  }
+
+  function makeQrSvg(text) {
+    if (typeof qrcode !== 'function') return '<div style="font-size:10px;color:red;">QR読込エラー</div>';
+    const qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    return qr.createSvgTag({ scalable: true, margin: 2 });
+  }
+
+  function renderQrSheet() {
+    const cols = Number(document.getElementById('qrCols').value) || 4;
+    const sheet = document.getElementById('qrSheetContainer');
+    sheet.className = 'sheet-grid cols-' + cols;
+
+    const baseUrl = getQrBaseUrl();
+    const stickers = [];
+
+    if (qrMode === 'registered') {
+      const list = (appState && appState.equipment) || [];
+      list.forEach(eq => {
+        if (qrSelectedIds.has(eq.id)) {
+          stickers.push({ cat: eq.type, id: eq.id });
+        }
+      });
+      document.getElementById('qrCountInfo').textContent = '選択中：' + stickers.length + '枚';
+    } else {
+      qrBatchRows.forEach(r => {
+        if (!r.checked || r.count <= 0) return;
+        for (let i = 0; i < r.count; i++) {
+          const num = String((Number(r.start) || 1) + i).padStart(3, '0');
+          stickers.push({ cat: r.name, id: (r.prefix || '') + num });
+        }
+      });
+      document.getElementById('qrBatchCountInfo').textContent = '生成枚数：' + stickers.length + '枚';
+    }
+
+    if (stickers.length === 0) {
+      sheet.innerHTML = '<div class="center-msg" style="grid-column:1 / -1;">印刷するQRコードを選択してください。</div>';
+      return;
+    }
+
+    sheet.innerHTML = stickers.map(st => {
+      const url = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(st.id);
+      return `
+        <div class="qr-sticker">
+          <div class="sticker-cat">${escapeHtml(st.cat)}</div>
+          <div class="sticker-qr">${makeQrSvg(url)}</div>
+          <div class="sticker-id">${escapeHtml(st.id)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  /* ================= 全履歴ログ ================= */
+  function renderAllLogs() {
+    const logs = (appState && appState.recentLogs) || [];
+    const q = (document.getElementById('logSearchInput').value || '').trim().toLowerCase();
+    const filtered = logs.filter(l => {
+      if (!q) return true;
+      const hay = [l.equipmentId, l.type, l.actionType, l.staff, l.userAfter, l.checkResult, l.defectDetail, l.responseDetail, l.note].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    const box = document.getElementById('allLogsContainer');
+    if (filtered.length === 0) {
+      box.innerHTML = '<div class="center-msg">該当する履歴がありません。</div>';
+      return;
+    }
+
+    box.innerHTML = filtered.map(h => {
+      const detail = [h.userAfter ? '使用者: ' + h.userAfter : '', h.checkResult, h.defectDetail, h.responseDetail, h.note]
+        .filter(Boolean).join(' / ');
+      return `
+        <div class="history-item">
+          <div class="history-meta">
+            <span>
+              <strong style="color:var(--primary-dark);cursor:pointer;text-decoration:underline;" onclick="openEquipmentById('${escapeHtml(h.equipmentId)}')">${escapeHtml(h.equipmentId)}</strong>
+              （${escapeHtml(h.type)}）— <strong>${escapeHtml(h.actionType)}</strong>
+            </span>
+            <span>${escapeHtml(h.timestamp)}（${escapeHtml(h.staff || '-')}）</span>
+          </div>
+          <div style="margin-top:3px;">${escapeHtml(detail || '-')}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  /* ================= 設定・ユーティリティ ================= */
+  async function saveSettings() {
+    const btn = document.getElementById('saveSettingsBtn');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+    try {
+      const types = document.getElementById('s_types').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+      const parts = document.getElementById('s_parts').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+      const newPin = document.getElementById('s_pin').value.trim();
+
+      const res = await callApi('save_settings', {
+        payload: {
+          facilityName: document.getElementById('s_facilityName').value.trim(),
+          accessPin: newPin,
+          publicUrl: document.getElementById('s_publicUrl').value.trim(),
+          types: types,
+          parts: parts
+        }
+      });
+      setSavedPin(newPin);
+      appState = res.state;
+      applyStateToUi();
+      showToast(res.message || '設定を保存しました');
+    } catch (err) {
+      showToast('保存エラー: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '設定を保存する';
+    }
+  }
+
+  async function rebuildSheets() {
+    showToast('シート再構築中...');
+    try {
+      const res = await callApi('rebuild_sheets', {});
+      appState = res.state;
+      applyStateToUi();
+      showToast(res.message || 'シートを再構築しました');
+    } catch (err) {
+      showToast('エラー: ' + err.message);
+    }
+  }
+
+  async function downloadExcel() {
+    showToast('Excelを作成しています...');
+    try {
+      const res = await callApi('export_xlsx', {});
+      const bin = atob(res.base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = res.fileName || '福祉機器管理台帳_最新.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Excelをダウンロードしました');
+    } catch (err) {
+      showToast('Excel取得エラー: ' + err.message);
+    }
+  }
+</script>
+</body>
+</html>
