@@ -804,7 +804,7 @@
   // 【設定】Google Apps Script のウェブアプリURL（/exec で終わるURL）
   // デプロイし直してURLが変わった場合は、下の1行を新しいURLへ書き換えてください。
   // =========================================================================
-  const GAS_API_URL = '<?= webAppUrl ?>';
+  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwdSQr08uJqjxGoQKhN-D1gKSrRnEy-MD69fBMW4sMhvbnu_275ygk8DM2TLQ6BbGWE/exec';
 
   const STORAGE_PIN = 'welfare_v2_pin';
   const STORAGE_STAFF = 'welfare_v2_staff';
@@ -830,7 +830,7 @@
   let qrBatchRows = JSON.parse(JSON.stringify(DEFAULT_QR_BATCH));
 
   const urlParams = new URLSearchParams(window.location.search);
-  const initialQueryId = ('<?= initialId ?>' || urlParams.get('id') || '').trim();
+  const initialQueryId = (urlParams.get('id') || '').trim();
 
   function getSavedPin() { try { return localStorage.getItem(STORAGE_PIN) || ''; } catch (_) { return ''; } }
   function setSavedPin(v) { try { localStorage.setItem(STORAGE_PIN, v); } catch (_) {} }
