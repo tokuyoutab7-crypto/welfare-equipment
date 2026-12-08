@@ -128,7 +128,8 @@
     .btn-secondary:hover { background: #f8fafc; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-danger:hover { background: #b91c1c; }
-    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary-dark); border-color: #bae6fd; }
+    .btn-soft:hover { background: #bae6fd; }
     .btn-full { width: 100%; padding: 12px; font-size: 0.96rem; }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
 
@@ -185,6 +186,22 @@
     .badge-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fca5a5; }
     .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fcd34d; }
     .badge-mute { background: #f1f5f9; color: var(--muted); border: 1px solid var(--border); }
+    .floor-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1px solid #bae6fd;
+      white-space: nowrap;
+    }
+    .floor-badge.storage {
+      background: #f1f5f9;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
 
     /* 一覧カードグリッド */
     .eq-grid {
@@ -214,7 +231,8 @@
     }
     .eq-id { font-size: 0.78rem; color: var(--primary-dark); font-weight: 800; }
     .eq-type { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
-    .eq-user { font-size: 1.02rem; font-weight: 800; margin: 2px 0; }
+    .eq-user-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0; }
+    .eq-user { font-size: 1.02rem; font-weight: 800; }
     .eq-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
 
     /* フォーム */
@@ -224,6 +242,11 @@
       font-weight: 700;
       color: var(--text);
       margin: 12px 0 4px;
+    }
+    .field-hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 3px;
     }
     input[type="text"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
       width: 100%;
@@ -245,7 +268,7 @@
     /* 詳細ビュー */
     .info-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 8px;
       margin: 10px 0;
     }
@@ -485,7 +508,8 @@
       </div>
 
       <div class="filter-bar">
-        <input type="text" id="searchInput" placeholder="機器ID・入居者名・メーカー・メモで検索..." oninput="renderList()">
+        <input type="text" id="searchInput" placeholder="機器ID・入居者名・フロア・メーカー・メモで検索..." oninput="renderList()">
+        <select id="filterFloor" onchange="renderList()"><option value="">すべてのフロア・場所</option></select>
         <select id="filterType" onchange="renderList()"><option value="">すべての種別</option></select>
         <select id="filterStatus" onchange="renderList()">
           <option value="ACTIVE">現役のみ（破棄除く）</option>
@@ -524,6 +548,10 @@
           <div class="info-box-val" id="d_user"></div>
         </div>
         <div class="info-box">
+          <div class="info-box-label">フロア・保管場所</div>
+          <div class="info-box-val" id="d_floor"></div>
+        </div>
+        <div class="info-box">
           <div class="info-box-label">最終点検・異常有無</div>
           <div class="info-box-val" id="d_check"></div>
         </div>
@@ -545,7 +573,7 @@
       <div class="card-title">操作を選択して記録</div>
       <div class="action-tabs">
         <button class="tab-btn active" id="tab_check" onclick="selectActionTab('定期点検')">✅ 定期点検</button>
-        <button class="tab-btn" id="tab_user" onclick="selectActionTab('使用者変更')">👤 使用者変更</button>
+        <button class="tab-btn" id="tab_user" onclick="selectActionTab('使用者変更')">👤 使用者・場所変更</button>
         <button class="tab-btn danger-tab" id="tab_defect" onclick="selectActionTab('不具合報告')">⚠️ 不具合報告</button>
         <button class="tab-btn" id="tab_fix" onclick="selectActionTab('不具合対応完了')">🔧 対応・修理完了</button>
         <button class="tab-btn danger-tab" id="tab_dispose" style="grid-column:1 / -1;" onclick="selectActionTab('破棄')">🗑️ 破棄登録（使用終了・廃棄）</button>
@@ -569,17 +597,27 @@
         <input type="text" id="f_checkNote" placeholder="例：清拭・空気補充実施">
       </div>
 
-      <!-- 使用者変更 -->
+      <!-- 使用者・場所変更 -->
       <div id="form_user" class="hidden">
-        <label class="field-label" for="f_newUser">新しい使用者（入居者フルネーム）</label>
-        <input type="text" id="f_newUser" placeholder="未使用・保管に戻す場合は空欄">
+        <div style="margin-top:10px;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="presetReturnToStorage()">📦 未使用・保管へ戻す（コンディショニングルーム）</button>
+        </div>
+
         <label class="field-label" for="f_newStatusUser">変更後の状態</label>
-        <select id="f_newStatusUser">
+        <select id="f_newStatusUser" onchange="onUserStatusChange()">
           <option value="稼働中">稼働中</option>
-          <option value="保管中">保管中</option>
+          <option value="保管中">保管中（未使用）</option>
           <option value="要点検">要点検</option>
           <option value="修理中">修理中</option>
         </select>
+
+        <label class="field-label" for="f_newFloor">フロア・保管場所</label>
+        <select id="f_newFloor"></select>
+        <div class="field-hint">※「保管中」を選ぶと自動でコンディショニングルームが選択されます（変更も可能です）</div>
+
+        <label class="field-label" for="f_newUser">新しい使用者（入居者フルネーム）</label>
+        <input type="text" id="f_newUser" placeholder="未使用・保管に戻す場合は空欄" oninput="onUserNameInput()">
+
         <label class="field-label" for="f_userNote">変更理由・備考（任意）</label>
         <input type="text" id="f_userNote" placeholder="例：退所に伴い返却／居室移動など">
       </div>
@@ -602,11 +640,15 @@
         <label class="field-label" for="f_responseDetail">対応内容 ※必須</label>
         <textarea id="f_responseDetail" placeholder="例：業者にて部品交換完了／ネジ締め直し実施"></textarea>
         <label class="field-label" for="f_fixStatus">対応後の状態</label>
-        <select id="f_fixStatus">
+        <select id="f_fixStatus" onchange="onFixStatusChange()">
           <option value="稼働中">稼働中（使用再開）</option>
           <option value="保管中">保管中（予備へ戻す）</option>
           <option value="破棄">破棄（使用終了）</option>
         </select>
+        <div id="fixFloorArea">
+          <label class="field-label" for="f_fixFloor">対応後のフロア・保管場所</label>
+          <select id="f_fixFloor"></select>
+        </div>
       </div>
 
       <!-- 破棄 -->
@@ -692,7 +734,7 @@
     <div class="card">
       <div class="card-title">📜 全体の操作履歴（直近150件）</div>
       <div class="filter-bar">
-        <input type="text" id="logSearchInput" placeholder="機器ID・種別・操作種別・職員名・内容で絞り込み..." oninput="renderAllLogs()">
+        <input type="text" id="logSearchInput" placeholder="機器ID・種別・フロア・操作種別・職員名・内容で絞り込み..." oninput="renderAllLogs()">
       </div>
       <div id="allLogsContainer"></div>
     </div>
@@ -711,11 +753,14 @@
       <label class="field-label" for="s_publicUrl">公開WebアプリURL（QRコード生成用）</label>
       <input type="text" id="s_publicUrl" placeholder="https://tokuyoutab7-crypto.github.io/welfare-equipment/">
 
+      <label class="field-label" for="s_floors">フロア・保管場所マスタ（1行に1つ）</label>
+      <textarea id="s_floors" style="min-height:96px;"></textarea>
+
       <label class="field-label" for="s_types">機器種別マスタ（1行に1つ）</label>
-      <textarea id="s_types" style="min-height:140px;"></textarea>
+      <textarea id="s_types" style="min-height:130px;"></textarea>
 
       <label class="field-label" for="s_parts">不具合部位マスタ（1行に1つ）</label>
-      <textarea id="s_parts" style="min-height:110px;"></textarea>
+      <textarea id="s_parts" style="min-height:105px;"></textarea>
 
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-primary" id="saveSettingsBtn" onclick="saveSettings()">設定を保存する</button>
@@ -755,8 +800,18 @@
     <label class="field-label" for="r_purchaseDate">導入日</label>
     <input type="date" id="r_purchaseDate">
 
+    <label class="field-label" for="r_status">登録時の状態</label>
+    <select id="r_status" onchange="onRegStatusChange()">
+      <option value="保管中">保管中（未使用）</option>
+      <option value="稼働中">稼働中（使用中）</option>
+    </select>
+
+    <label class="field-label" for="r_floor">フロア・保管場所</label>
+    <select id="r_floor"></select>
+    <div class="field-hint">※「保管中」は自動でコンディショニングルームが選択されます</div>
+
     <label class="field-label" for="r_user">使用する入居者名（フルネーム）</label>
-    <input type="text" id="r_user" placeholder="保管中の場合は空欄でOK">
+    <input type="text" id="r_user" placeholder="保管中の場合は空欄でOK" oninput="onRegUserInput()">
 
     <label class="field-label" for="r_staff">登録者（職員名）※必須</label>
     <input type="text" id="r_staff" placeholder="例：若村">
@@ -785,6 +840,9 @@
     <label class="field-label" for="e_model">メーカー・型番</label>
     <input type="text" id="e_model">
 
+    <label class="field-label" for="e_floor">フロア・保管場所</label>
+    <select id="e_floor"></select>
+
     <label class="field-label" for="e_purchaseDate">導入日</label>
     <input type="date" id="e_purchaseDate">
 
@@ -808,6 +866,8 @@
 
   const STORAGE_PIN = 'welfare_v2_pin';
   const STORAGE_STAFF = 'welfare_v2_staff';
+  const DEFAULT_FLOORS = ['本館', '新館', '嵯峨野', 'コンディショニングルーム'];
+  const DEFAULT_STORAGE_FLOOR = 'コンディショニングルーム';
 
   const DEFAULT_QR_BATCH = [
     { checked: true, name: '普通型車いす', prefix: '普通', start: 1, count: 10 },
@@ -836,6 +896,15 @@
   function setSavedPin(v) { try { localStorage.setItem(STORAGE_PIN, v); } catch (_) {} }
   function getSavedStaff() { try { return localStorage.getItem(STORAGE_STAFF) || ''; } catch (_) { return ''; } }
   function setSavedStaff(v) { try { localStorage.setItem(STORAGE_STAFF, v); } catch (_) {} }
+
+  function getStorageFloor() {
+    return (appState && appState.storageFloor) || DEFAULT_STORAGE_FLOOR;
+  }
+  function getFloorList() {
+    return (appState && appState.options && appState.options.floors && appState.options.floors.length)
+      ? appState.options.floors
+      : DEFAULT_FLOORS;
+  }
 
   function escapeHtml(s) {
     return String(s == null ? '' : s)
@@ -970,6 +1039,13 @@
     }
   }
 
+  function buildFloorOptionsHtml(includeEmptyLabel) {
+    const floors = getFloorList();
+    let html = includeEmptyLabel ? `<option value="">${escapeHtml(includeEmptyLabel)}</option>` : '';
+    html += floors.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+    return html;
+  }
+
   function applyStateToUi() {
     if (!appState) return;
     document.getElementById('headerTitle').textContent = appState.facilityName || '福祉機器管理システム';
@@ -977,6 +1053,12 @@
 
     const types = (appState.options && appState.options.types) || [];
     const parts = (appState.options && appState.options.parts) || ['その他'];
+    const floors = getFloorList();
+
+    const fFloor = document.getElementById('filterFloor');
+    const prevFloor = fFloor.value;
+    fFloor.innerHTML = buildFloorOptionsHtml('すべてのフロア・場所');
+    fFloor.value = prevFloor;
 
     const fType = document.getElementById('filterType');
     const prevType = fType.value;
@@ -989,15 +1071,21 @@
     document.getElementById('e_type').innerHTML = typeOptsHtml;
     document.getElementById('f_defectPart').innerHTML = parts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
 
+    const floorSelectHtml = buildFloorOptionsHtml('（未選択）');
+    ['f_newFloor', 'f_fixFloor', 'r_floor', 'e_floor'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = floorSelectHtml;
+    });
+
     // 設定フォーム
     document.getElementById('s_facilityName').value = appState.facilityName || '';
     document.getElementById('s_pin').value = getSavedPin() || '';
     document.getElementById('s_publicUrl').value = appState.publicUrl || getDefaultPublicUrl();
+    document.getElementById('s_floors').value = floors.join('\n');
     document.getElementById('s_types').value = types.join('\n');
     document.getElementById('s_parts').value = parts.join('\n');
     document.getElementById('sheetLinkBtn').href = appState.sheetUrl || '#';
 
-    // QR選択の初期値（初回のみ現役機器を選択）
     if (qrSelectedIds.size === 0 && appState.equipment) {
       appState.equipment.forEach(e => {
         if (e.status !== '破棄' && e.status !== '廃棄済') qrSelectedIds.add(e.id);
@@ -1075,10 +1163,12 @@
   function renderList() {
     const list = (appState && appState.equipment) || [];
     const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+    const fFloor = document.getElementById('filterFloor').value;
     const fType = document.getElementById('filterType').value;
     const fStatus = document.getElementById('filterStatus').value;
 
     const filtered = list.filter(eq => {
+      if (fFloor && eq.floor !== fFloor) return false;
       if (fType && eq.type !== fType) return false;
       if (fStatus === 'ACTIVE' && isDisposed(eq)) return false;
       else if (fStatus === 'ALERT' && !isAlert(eq)) return false;
@@ -1086,7 +1176,7 @@
       else if (fStatus && fStatus !== 'ACTIVE' && fStatus !== 'ALERT' && fStatus !== '破棄' && eq.status !== fStatus) return false;
 
       if (q) {
-        const hay = [eq.id, eq.type, eq.model, eq.currentUser, eq.status, eq.latestMemo].join(' ').toLowerCase();
+        const hay = [eq.id, eq.type, eq.model, eq.currentUser, eq.floor, eq.status, eq.latestMemo].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1098,11 +1188,16 @@
       return;
     }
 
+    const storageFloor = getStorageFloor();
     box.innerHTML = filtered.map(eq => {
       let cardCls = '';
       if (isDisposed(eq)) cardCls = 'st-mute';
       else if (eq.status === '修理中' || eq.lastCheckResult === '異常あり') cardCls = 'st-danger';
       else if (eq.status === '要点検') cardCls = 'st-warn';
+
+      const floorHtml = eq.floor
+        ? `<span class="floor-badge ${eq.floor === storageFloor ? 'storage' : ''}">📍 ${escapeHtml(eq.floor)}</span>`
+        : '';
 
       return `
         <div class="eq-card ${cardCls}" onclick="openEquipmentById('${escapeHtml(eq.id)}')">
@@ -1113,7 +1208,10 @@
             </div>
             <span class="badge ${badgeClass(eq)}">${escapeHtml(eq.status || '稼働中')}</span>
           </div>
-          <div class="eq-user">${escapeHtml(eq.currentUser || '（未使用・保管）')}</div>
+          <div class="eq-user-row">
+            <span class="eq-user">${escapeHtml(eq.currentUser || '（未使用・保管）')}</span>
+            ${floorHtml}
+          </div>
           <div class="eq-meta">点検：${escapeHtml(eq.lastCheckDate || '未')}（${escapeHtml(eq.lastCheckResult || '-')}）</div>
           ${eq.latestMemo ? `<div class="eq-meta" style="color:var(--text);">📝 ${escapeHtml(eq.latestMemo)}</div>` : ''}
         </div>
@@ -1135,11 +1233,21 @@
     document.getElementById('d_type').textContent = eq.type || '福祉機器';
     document.getElementById('d_model').textContent = eq.model ? ('メーカー・型番：' + eq.model) : '';
     document.getElementById('d_user').textContent = eq.currentUser || '（未使用・保管）';
+    document.getElementById('d_floor').textContent = eq.floor || '（未設定）';
     document.getElementById('d_check').textContent = (eq.lastCheckDate || '未点検') + ' / ' + (eq.lastCheckResult || '-');
     document.getElementById('d_purchase').textContent = eq.purchaseDate || '-';
     document.getElementById('d_memo').textContent = eq.latestMemo || '特記事項なし';
     document.getElementById('d_updated').textContent = '最終更新：' + (eq.updatedAt || '-') + '（' + (eq.updatedBy || '-') + '）';
     document.getElementById('d_badge').innerHTML = `<span class="badge ${badgeClass(eq)}">${escapeHtml(eq.status || '稼働中')}</span>`;
+
+    // 操作フォームの初期値を現在の状態・フロアに合わせる
+    const isUnassigned = !eq.currentUser || eq.currentUser === '（未使用・保管）' || eq.currentUser === '（破棄済）';
+    document.getElementById('f_newUser').value = isUnassigned ? '' : eq.currentUser;
+    const curStatusForSel = ['稼働中', '保管中', '要点検', '修理中'].includes(eq.status) ? eq.status : '稼働中';
+    document.getElementById('f_newStatusUser').value = curStatusForSel;
+    document.getElementById('f_newFloor').value = eq.floor || (curStatusForSel === '保管中' ? getStorageFloor() : '');
+    document.getElementById('f_fixFloor').value = eq.floor || '';
+    onFixStatusChange();
 
     const memoBox = document.getElementById('d_memoBox');
     memoBox.classList.toggle('alert', eq.status === '修理中' || eq.lastCheckResult === '異常あり');
@@ -1150,8 +1258,14 @@
       histEl.innerHTML = '<div style="font-size:0.86rem;color:var(--muted);">履歴はまだありません。</div>';
     } else {
       histEl.innerHTML = logs.slice(0, 30).map(h => {
-        const detail = [h.userAfter ? '使用者: ' + h.userAfter : '', h.checkResult, h.defectDetail, h.responseDetail, h.note]
-          .filter(Boolean).join(' / ');
+        const detail = [
+          h.userAfter ? '使用者: ' + h.userAfter : '',
+          h.floor ? '場所: ' + h.floor : '',
+          h.checkResult,
+          h.defectDetail,
+          h.responseDetail,
+          h.note
+        ].filter(Boolean).join(' / ');
         return `
           <div class="history-item">
             <div class="history-meta">
@@ -1165,6 +1279,78 @@
 
     selectActionTab('定期点検');
     switchView('detail');
+  }
+
+  /* ===== フロア自動連動ロジック ===== */
+  function presetReturnToStorage() {
+    document.getElementById('f_newStatusUser').value = '保管中';
+    document.getElementById('f_newFloor').value = getStorageFloor();
+    document.getElementById('f_newUser').value = '';
+    showToast('保管中（' + getStorageFloor() + '）をセットしました');
+  }
+
+  function onUserStatusChange() {
+    const st = document.getElementById('f_newStatusUser').value;
+    const floorEl = document.getElementById('f_newFloor');
+    const storageFloor = getStorageFloor();
+    if (st === '保管中') {
+      floorEl.value = storageFloor;
+    } else if (st === '稼働中' && floorEl.value === storageFloor) {
+      floorEl.value = '';
+    }
+  }
+
+  function onUserNameInput() {
+    const userVal = document.getElementById('f_newUser').value.trim();
+    const stEl = document.getElementById('f_newStatusUser');
+    const floorEl = document.getElementById('f_newFloor');
+    const storageFloor = getStorageFloor();
+    if (userVal && stEl.value === '保管中') {
+      stEl.value = '稼働中';
+      if (floorEl.value === storageFloor) floorEl.value = '';
+    }
+  }
+
+  function onFixStatusChange() {
+    const st = document.getElementById('f_fixStatus').value;
+    const area = document.getElementById('fixFloorArea');
+    const floorEl = document.getElementById('f_fixFloor');
+    const storageFloor = getStorageFloor();
+    if (st === '破棄') {
+      area.classList.add('hidden');
+    } else {
+      area.classList.remove('hidden');
+      if (st === '保管中') {
+        floorEl.value = storageFloor;
+      } else if (st === '稼働中' && floorEl.value === storageFloor) {
+        floorEl.value = '';
+      }
+    }
+  }
+
+  function onRegStatusChange() {
+    const st = document.getElementById('r_status').value;
+    const floorEl = document.getElementById('r_floor');
+    const storageFloor = getStorageFloor();
+    if (st === '保管中') {
+      floorEl.value = storageFloor;
+    } else if (st === '稼働中' && floorEl.value === storageFloor) {
+      floorEl.value = '';
+    }
+  }
+
+  function onRegUserInput() {
+    const userVal = document.getElementById('r_user').value.trim();
+    const stEl = document.getElementById('r_status');
+    const floorEl = document.getElementById('r_floor');
+    const storageFloor = getStorageFloor();
+    if (userVal) {
+      if (stEl.value !== '稼働中') stEl.value = '稼働中';
+      if (floorEl.value === storageFloor) floorEl.value = '';
+    } else {
+      stEl.value = '保管中';
+      floorEl.value = storageFloor;
+    }
   }
 
   function selectActionTab(action) {
@@ -1183,7 +1369,7 @@
     const btn = document.getElementById('submitActionBtn');
     btn.classList.toggle('btn-danger', action === '不具合報告' || action === '破棄');
     btn.classList.toggle('btn-primary', action !== '不具合報告' && action !== '破棄');
-    btn.textContent = action + 'を登録する';
+    btn.textContent = (action === '使用者変更' ? '使用者・場所変更' : action) + 'を登録する';
   }
 
   function toggleCheckDefect() {
@@ -1204,6 +1390,7 @@
     } else if (currentAction === '使用者変更') {
       payload.newUser = document.getElementById('f_newUser').value.trim();
       payload.newStatus = document.getElementById('f_newStatusUser').value;
+      payload.newFloor = document.getElementById('f_newFloor').value;
       payload.note = document.getElementById('f_userNote').value.trim();
     } else if (currentAction === '不具合報告') {
       payload.defectPart = document.getElementById('f_defectPart').value;
@@ -1213,6 +1400,7 @@
     } else if (currentAction === '不具合対応完了') {
       payload.responseDetail = document.getElementById('f_responseDetail').value.trim();
       payload.newStatus = document.getElementById('f_fixStatus').value;
+      payload.newFloor = document.getElementById('f_fixFloor').value;
       if (!payload.responseDetail) return showToast('対応内容を入力してください');
     } else if (currentAction === '破棄') {
       payload.responseDetail = document.getElementById('f_disposeReason').value.trim();
@@ -1228,7 +1416,7 @@
       const res = await callApi('action', { payload: payload });
       appState = res.state;
       applyStateToUi();
-      ['f_checkDefect','f_checkNote','f_newUser','f_userNote','f_defectDetail','f_responseDetail','f_disposeReason','f_disposeNote']
+      ['f_checkDefect','f_checkNote','f_userNote','f_defectDetail','f_responseDetail','f_disposeReason','f_disposeNote']
         .forEach(id => { document.getElementById(id).value = ''; });
       showToast(res.message || '登録しました');
       openEquipmentById(currentEqId);
@@ -1236,7 +1424,7 @@
       showToast('エラー: ' + err.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = currentAction + 'を登録する';
+      btn.textContent = (currentAction === '使用者変更' ? '使用者・場所変更' : currentAction) + 'を登録する';
     }
   }
 
@@ -1245,6 +1433,8 @@
     document.getElementById('r_model').value = '';
     document.getElementById('r_user').value = '';
     document.getElementById('r_note').value = '';
+    document.getElementById('r_status').value = '保管中';
+    document.getElementById('r_floor').value = getStorageFloor();
     document.getElementById('r_purchaseDate').value = new Date().toISOString().slice(0, 10);
     document.getElementById('r_staff').value = getSavedStaff();
     document.getElementById('regModalDesc').textContent = prefillId
@@ -1269,6 +1459,8 @@
       type: document.getElementById('r_type').value,
       model: document.getElementById('r_model').value.trim(),
       purchaseDate: document.getElementById('r_purchaseDate').value,
+      status: document.getElementById('r_status').value,
+      floor: document.getElementById('r_floor').value,
       currentUser: document.getElementById('r_user').value.trim(),
       staff: staff,
       note: document.getElementById('r_note').value.trim()
@@ -1299,6 +1491,7 @@
     document.getElementById('e_idDisp').textContent = '機器ID：' + eq.id;
     document.getElementById('e_type').value = eq.type;
     document.getElementById('e_model').value = eq.model || '';
+    document.getElementById('e_floor').value = eq.floor || '';
     document.getElementById('e_purchaseDate').value = (eq.purchaseDate || '').replace(/\//g, '-').slice(0, 10);
     document.getElementById('e_staff').value = getSavedStaff();
     document.getElementById('editModal').classList.remove('hidden');
@@ -1322,6 +1515,7 @@
           id: currentEqId,
           type: document.getElementById('e_type').value,
           model: document.getElementById('e_model').value.trim(),
+          floor: document.getElementById('e_floor').value,
           purchaseDate: document.getElementById('e_purchaseDate').value,
           staff: staff
         }
@@ -1364,7 +1558,6 @@
   function renderQrControls() {
     document.getElementById('qrBaseUrlDisp').textContent = getQrBaseUrl();
 
-    // 登録済み一覧チェックボックス
     const list = (appState && appState.equipment) || [];
     const box = document.getElementById('qrRegCheckList');
     box.innerHTML = list.map(eq => {
@@ -1376,7 +1569,6 @@
         </label>`;
     }).join('') || '<div style="color:var(--muted);font-size:0.84rem;">登録済み機器がありません</div>';
 
-    // 連番テーブル
     const tbody = document.getElementById('qrBatchTbody');
     tbody.innerHTML = qrBatchRows.map((row, idx) => `
       <tr>
@@ -1467,7 +1659,7 @@
     const q = (document.getElementById('logSearchInput').value || '').trim().toLowerCase();
     const filtered = logs.filter(l => {
       if (!q) return true;
-      const hay = [l.equipmentId, l.type, l.actionType, l.staff, l.userAfter, l.checkResult, l.defectDetail, l.responseDetail, l.note].join(' ').toLowerCase();
+      const hay = [l.equipmentId, l.type, l.floor, l.actionType, l.staff, l.userAfter, l.checkResult, l.defectDetail, l.responseDetail, l.note].join(' ').toLowerCase();
       return hay.includes(q);
     });
 
@@ -1478,8 +1670,14 @@
     }
 
     box.innerHTML = filtered.map(h => {
-      const detail = [h.userAfter ? '使用者: ' + h.userAfter : '', h.checkResult, h.defectDetail, h.responseDetail, h.note]
-        .filter(Boolean).join(' / ');
+      const detail = [
+        h.userAfter ? '使用者: ' + h.userAfter : '',
+        h.floor ? '場所: ' + h.floor : '',
+        h.checkResult,
+        h.defectDetail,
+        h.responseDetail,
+        h.note
+      ].filter(Boolean).join(' / ');
       return `
         <div class="history-item">
           <div class="history-meta">
@@ -1501,6 +1699,7 @@
     btn.disabled = true;
     btn.textContent = '保存中...';
     try {
+      const floors = document.getElementById('s_floors').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
       const types = document.getElementById('s_types').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
       const parts = document.getElementById('s_parts').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
       const newPin = document.getElementById('s_pin').value.trim();
@@ -1510,6 +1709,7 @@
           facilityName: document.getElementById('s_facilityName').value.trim(),
           accessPin: newPin,
           publicUrl: document.getElementById('s_publicUrl').value.trim(),
+          floors: floors,
           types: types,
           parts: parts
         }
