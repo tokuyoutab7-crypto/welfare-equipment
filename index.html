@@ -700,12 +700,21 @@
           <button class="btn btn-secondary btn-sm" onclick="toggleAllRegQr(true)">現役をすべて選択</button>
           <button class="btn btn-secondary btn-sm" onclick="toggleAllRegQr(false)">すべて解除</button>
           <span id="qrCountInfo" style="font-size:0.84rem;font-weight:700;color:var(--primary-dark);"></span>
+          <span id="qrDisposedNote" style="font-size:0.78rem;color:var(--danger);font-weight:600;"></span>
         </div>
         <div id="qrRegCheckList" style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;"></div>
       </div>
 
       <!-- モードB: 連番一括発行 -->
       <div id="qrModeBatch" class="hidden">
+        <div class="row-actions" style="margin-bottom:8px;font-size:0.84rem;">
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:700;">
+            <input type="checkbox" id="qrExcludeDisposed" checked onchange="renderQrSheet()"> 破棄済みの番号を自動除外する
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+            <input type="checkbox" id="qrExcludeExisting" onchange="renderQrSheet()"> すでに登録済みの番号も除外する（空き番号のみ）
+          </label>
+        </div>
         <table class="qr-table">
           <thead>
             <tr>
@@ -723,6 +732,7 @@
           <button class="btn btn-primary btn-sm" onclick="renderQrSheet()">QRプレビュー更新</button>
           <span id="qrBatchCountInfo" style="font-size:0.84rem;font-weight:700;color:var(--primary-dark);"></span>
         </div>
+        <div id="qrBatchSkipInfo" style="font-size:0.78rem;color:var(--danger);margin-top:6px;font-weight:600;"></div>
       </div>
     </div>
 
@@ -1559,15 +1569,28 @@
     document.getElementById('qrBaseUrlDisp').textContent = getQrBaseUrl();
 
     const list = (appState && appState.equipment) || [];
+    const activeList = list.filter(eq => !isDisposed(eq));
+    const disposedList = list.filter(eq => isDisposed(eq));
+
+    // 破棄済みIDが選択状態に残っていれば自動解除
+    disposedList.forEach(eq => qrSelectedIds.delete(eq.id));
+
+    const noteEl = document.getElementById('qrDisposedNote');
+    if (noteEl) {
+      noteEl.textContent = disposedList.length > 0
+        ? `※破棄済み ${disposedList.length}件は印刷対象から自動除外されています`
+        : '';
+    }
+
     const box = document.getElementById('qrRegCheckList');
-    box.innerHTML = list.map(eq => {
+    box.innerHTML = activeList.map(eq => {
       const checked = qrSelectedIds.has(eq.id) ? 'checked' : '';
       return `
         <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;padding:4px 6px;border-radius:6px;background:#f8fafc;cursor:pointer;">
           <input type="checkbox" ${checked} onchange="toggleRegQrId('${escapeHtml(eq.id)}', this.checked)">
           <span><strong>${escapeHtml(eq.id)}</strong> (${escapeHtml(eq.type)})</span>
         </label>`;
-    }).join('') || '<div style="color:var(--muted);font-size:0.84rem;">登録済み機器がありません</div>';
+    }).join('') || '<div style="color:var(--muted);font-size:0.84rem;">印刷可能な現役機器がありません</div>';
 
     const tbody = document.getElementById('qrBatchTbody');
     tbody.innerHTML = qrBatchRows.map((row, idx) => `
@@ -1616,24 +1639,52 @@
 
     const baseUrl = getQrBaseUrl();
     const stickers = [];
+    const list = (appState && appState.equipment) || [];
 
     if (qrMode === 'registered') {
-      const list = (appState && appState.equipment) || [];
       list.forEach(eq => {
-        if (qrSelectedIds.has(eq.id)) {
+        if (!isDisposed(eq) && qrSelectedIds.has(eq.id)) {
           stickers.push({ cat: eq.type, id: eq.id });
         }
       });
       document.getElementById('qrCountInfo').textContent = '選択中：' + stickers.length + '枚';
     } else {
+      const exclDisposed = document.getElementById('qrExcludeDisposed') ? document.getElementById('qrExcludeDisposed').checked : true;
+      const exclExisting = document.getElementById('qrExcludeExisting') ? document.getElementById('qrExcludeExisting').checked : false;
+      const disposedIds = new Set(list.filter(isDisposed).map(e => String(e.id || '').trim()));
+      const existingIds = new Set(list.map(e => String(e.id || '').trim()));
+      const skippedDisposed = [];
+      const skippedExisting = [];
+
       qrBatchRows.forEach(r => {
         if (!r.checked || r.count <= 0) return;
+        const prefix = r.prefix || '';
         for (let i = 0; i < r.count; i++) {
-          const num = String((Number(r.start) || 1) + i).padStart(3, '0');
-          stickers.push({ cat: r.name, id: (r.prefix || '') + num });
+          const n = (Number(r.start) || 1) + i;
+          const idPadded = prefix + String(n).padStart(3, '0');
+          const idRaw = prefix + String(n);
+          if (exclDisposed && (disposedIds.has(idPadded) || disposedIds.has(idRaw))) {
+            skippedDisposed.push(disposedIds.has(idRaw) ? idRaw : idPadded);
+            continue;
+          }
+          if (exclExisting && (existingIds.has(idPadded) || existingIds.has(idRaw))) {
+            skippedExisting.push(existingIds.has(idRaw) ? idRaw : idPadded);
+            continue;
+          }
+          stickers.push({ cat: r.name, id: idPadded });
         }
       });
       document.getElementById('qrBatchCountInfo').textContent = '生成枚数：' + stickers.length + '枚';
+      const skipMsgs = [];
+      if (skippedDisposed.length > 0) {
+        const preview = skippedDisposed.slice(0, 8).join('、') + (skippedDisposed.length > 8 ? ' ほか' : '');
+        skipMsgs.push(`破棄済み除外 ${skippedDisposed.length}件（${preview}）`);
+      }
+      if (skippedExisting.length > 0) {
+        skipMsgs.push(`登録済み除外 ${skippedExisting.length}件`);
+      }
+      const skipEl = document.getElementById('qrBatchSkipInfo');
+      if (skipEl) skipEl.textContent = skipMsgs.join(' ／ ');
     }
 
     if (stickers.length === 0) {
