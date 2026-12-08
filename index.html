@@ -406,6 +406,93 @@
     .cols-3 .sticker-id { font-size: 15px; }
     .cols-5 .sticker-id { font-size: 10px; }
 
+    /* A-one 12面透明フィルム対応（83.8mm×42.3mm を半分 41.9mm×42.3mm ずつ・4列×6行=24枚/A4） */
+    .aone12-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-top: 12px;
+      overflow-x: auto;
+    }
+    .aone12-page {
+      width: 210mm;
+      height: 297mm;
+      padding: 21.5mm 19.3mm 0 19.3mm;
+      background: #fff;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+      display: grid;
+      grid-template-columns: 41.9mm 41.9mm 3.8mm 41.9mm 41.9mm;
+      grid-template-rows: repeat(6, 42.3mm);
+      align-content: start;
+      justify-content: start;
+      box-sizing: border-box;
+      page-break-after: always;
+      break-after: page;
+    }
+    .aone12-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .aone12-gap {
+      width: 3.8mm;
+      height: 42.3mm;
+    }
+    .aone12-cell {
+      width: 41.9mm;
+      height: 42.3mm;
+      border: 0.5pt dashed #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8fafc;
+      box-sizing: border-box;
+    }
+    .aone12-inner {
+      width: calc(41.9mm - var(--cut-inset, 2.5mm) * 2);
+      height: calc(42.3mm - var(--cut-inset, 2.5mm) * 2);
+      border: 0.45pt solid #475569;
+      padding: 1.4mm 1.2mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      background: #fff;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .aone12-inner .sticker-cat {
+      font-size: 7.5pt;
+      line-height: 1.15;
+      margin: 0;
+    }
+    .aone12-inner .sticker-qr {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+    .aone12-inner .sticker-qr svg {
+      width: 22.5mm;
+      height: 22.5mm;
+    }
+    .aone12-inner .sticker-id {
+      font-size: 9.5pt;
+      line-height: 1.1;
+      margin: 0;
+    }
+    .aone12-legend {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      color: #0c4a6e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+      line-height: 1.55;
+    }
+
     /* モーダル */
     .modal-backdrop {
       position: fixed;
@@ -449,15 +536,19 @@
     .center-msg { text-align: center; padding: 36px 12px; color: var(--muted); }
     .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-    @page { size: A4 portrait; margin: 8mm; }
     @media print {
-      body { background: #fff !important; padding: 0 !important; }
+      body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
       .no-print, .topbar, .toast { display: none !important; }
-      .container { max-width: none !important; padding: 0 !important; }
+      .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
       .sheet-grid { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
       .qr-sticker { border: 0.5pt dashed #94a3b8 !important; }
+      .aone12-wrap { margin: 0 !important; gap: 0 !important; overflow: visible !important; display: block !important; }
+      .aone12-page { box-shadow: none !important; margin: 0 !important; }
+      .aone12-cell { background: #fff !important; border: 0.45pt dashed #94a3b8 !important; }
+      .aone12-inner { border: 0.4pt solid #475569 !important; }
     }
   </style>
+  <style id="dynamicPageStyle">@page { size: A4 portrait; margin: 0; }</style>
 </head>
 <body>
 
@@ -677,12 +768,25 @@
         <span>🖨️ QRシール一括作成・A4印刷</span>
         <div class="row-actions">
           <select id="qrCols" style="width:auto;padding:6px 10px;" onchange="renderQrSheet()">
-            <option value="3">3列（大：15枚/A4）</option>
-            <option value="4" selected>4列（標準：24枚/A4）</option>
-            <option value="5">5列（小：35枚/A4）</option>
+            <option value="aone12" selected>A-one 12面保護フィルム対応（4列×6行・24枚/A4）</option>
+            <option value="3">通常 3列（大：15枚/A4）</option>
+            <option value="4">通常 4列（標準：24枚/A4）</option>
+            <option value="5">通常 5列（小：35枚/A4）</option>
+          </select>
+          <select id="qrCutInset" style="width:auto;padding:6px 10px;" onchange="renderQrSheet()" title="透明フィルムと白フィルムの周囲のりしろ">
+            <option value="2.0">内側余白 2.0mm（37.9×38.3mm）</option>
+            <option value="2.5" selected>内側余白 2.5mm（36.9×37.3mm・標準）</option>
+            <option value="3.0">内側余白 3.0mm（35.9×36.3mm）</option>
           </select>
           <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ A4で印刷する</button>
         </div>
+      </div>
+
+      <div id="aone12Legend" class="aone12-legend">
+        <strong>📏 A-one 12面透明フィルム（83.8×42.3mm）対応レイアウト</strong><br>
+        ・<strong>外側の点線</strong>：透明フィルム半分サイズ（横41.9mm × 縦42.3mm／横2個分で12面1片 83.8×42.3mm に一致）<br>
+        ・<strong>内側の実線</strong>：白フィルム（光沢フィルム・ホワイト）のカット位置（周囲に透明フィルムのフチが確保されます）<br>
+        ・印刷時はブラウザの印刷設定で <strong>倍率「100%（実際のサイズ）」・余白「なし」</strong> にして印刷してください。
       </div>
 
       <div class="qr-mode-tabs">
@@ -1633,10 +1737,21 @@
   }
 
   function renderQrSheet() {
-    const cols = Number(document.getElementById('qrCols').value) || 4;
-    const sheet = document.getElementById('qrSheetContainer');
-    sheet.className = 'sheet-grid cols-' + cols;
+    const layout = document.getElementById('qrCols').value || 'aone12';
+    const isAone12 = (layout === 'aone12');
+    const insetEl = document.getElementById('qrCutInset');
+    const legendEl = document.getElementById('aone12Legend');
+    if (insetEl) insetEl.classList.toggle('hidden', !isAone12);
+    if (legendEl) legendEl.classList.toggle('hidden', !isAone12);
 
+    const pageStyle = document.getElementById('dynamicPageStyle');
+    if (pageStyle) {
+      pageStyle.textContent = isAone12
+        ? '@page { size: A4 portrait; margin: 0; }'
+        : '@page { size: A4 portrait; margin: 8mm; }';
+    }
+
+    const sheet = document.getElementById('qrSheetContainer');
     const baseUrl = getQrBaseUrl();
     const stickers = [];
     const list = (appState && appState.equipment) || [];
@@ -1688,20 +1803,57 @@
     }
 
     if (stickers.length === 0) {
+      sheet.className = 'sheet-grid cols-4';
       sheet.innerHTML = '<div class="center-msg" style="grid-column:1 / -1;">印刷するQRコードを選択してください。</div>';
       return;
     }
 
-    sheet.innerHTML = stickers.map(st => {
-      const url = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(st.id);
-      return `
-        <div class="qr-sticker">
-          <div class="sticker-cat">${escapeHtml(st.cat)}</div>
-          <div class="sticker-qr">${makeQrSvg(url)}</div>
-          <div class="sticker-id">${escapeHtml(st.id)}</div>
-        </div>
-      `;
-    }).join('');
+    if (isAone12) {
+      const cutInset = (insetEl ? insetEl.value : '2.5') + 'mm';
+      sheet.className = 'aone12-wrap';
+      const pagesHtml = [];
+      for (let p = 0; p < stickers.length; p += 24) {
+        const pageItems = stickers.slice(p, p + 24);
+        let cellsHtml = '';
+        for (let row = 0; row < 6; row++) {
+          for (let col = 0; col < 4; col++) {
+            if (col === 2) {
+              cellsHtml += '<div class="aone12-gap"></div>';
+            }
+            const idx = row * 4 + col;
+            const st = pageItems[idx];
+            if (st) {
+              const url = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(st.id);
+              cellsHtml += `
+                <div class="aone12-cell">
+                  <div class="aone12-inner">
+                    <div class="sticker-cat">${escapeHtml(st.cat)}</div>
+                    <div class="sticker-qr">${makeQrSvg(url)}</div>
+                    <div class="sticker-id">${escapeHtml(st.id)}</div>
+                  </div>
+                </div>`;
+            } else {
+              cellsHtml += '<div></div>';
+            }
+          }
+        }
+        pagesHtml.push(`<div class="aone12-page" style="--cut-inset:${cutInset};">${cellsHtml}</div>`);
+      }
+      sheet.innerHTML = pagesHtml.join('');
+    } else {
+      const cols = Number(layout) || 4;
+      sheet.className = 'sheet-grid cols-' + cols;
+      sheet.innerHTML = stickers.map(st => {
+        const url = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(st.id);
+        return `
+          <div class="qr-sticker">
+            <div class="sticker-cat">${escapeHtml(st.cat)}</div>
+            <div class="sticker-qr">${makeQrSvg(url)}</div>
+            <div class="sticker-id">${escapeHtml(st.id)}</div>
+          </div>
+        `;
+      }).join('');
+    }
   }
 
   /* ================= 全履歴ログ ================= */
